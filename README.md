@@ -69,6 +69,7 @@ adapters = {
         "-Itest",
       })
     end,
+    use_ruby_loader = true, -- Set to false when using `rails test`
   }),
 }
 ```
@@ -91,6 +92,28 @@ require("neotest-minitest")({
   end
 })
 ```
+
+### Using with `rails test`
+
+When using `rails test` as your test command, you **must** set `use_ruby_loader = false`. This is because the default Ruby loader uses `-e` which `rails test` interprets as `--environment`, causing incorrect behavior.
+
+```lua
+require("neotest-minitest")({
+  test_cmd = function()
+    return vim.tbl_flatten({
+      "bundle",
+      "exec",
+      "rails",
+      "test",
+    })
+  end,
+  use_ruby_loader = false,
+})
+```
+
+The `use_ruby_loader` option controls how directory-level test runs are handled:
+- `true` (default): Uses `ruby -e "while (f = ARGV.shift) != '--'; require f; end"` to load test files. This is compatible with the default `ruby -Itest` command.
+- `false`: Passes test file paths directly to the test command. Required for `rails test` and other runners that don't use Ruby's `-e` flag.
 
 ### Running tests in a Docker container
 

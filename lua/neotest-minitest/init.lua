@@ -130,25 +130,34 @@ function NeotestAdapter.build_spec(args)
 
   local function run_dir()
     local tree = args.tree
-    local root = tree:root():data().path
 
-    -- This emulates an combination of Rake::TestTask with loader=:direct and
-    -- rake_test_loader
-    table.insert(script_args, "-e")
-    table.insert(script_args, "while (f = ARGV.shift) != '--'; require f; end")
+    if config.use_ruby_loader then
+      -- This emulates a combination of Rake::TestTask with loader=:direct and
+      -- rake_test_loader. Only works with `ruby` command, not `rails test`.
+      table.insert(script_args, "-e")
+      table.insert(script_args, "while (f = ARGV.shift) != '--'; require f; end")
 
-    -- Instruct Ruby to stop parsing options
-    table.insert(script_args, "--")
+      -- Instruct Ruby to stop parsing options
+      table.insert(script_args, "--")
 
-    for _, node in tree:iter_nodes() do
-      if node:data().type == "file" then
-        local path = node:data().path
-        table.insert(script_args, path)
+      for _, node in tree:iter_nodes() do
+        if node:data().type == "file" then
+          local path = node:data().path
+          table.insert(script_args, path)
+        end
+      end
+
+      -- Mark the end of test files
+      table.insert(script_args, "--")
+    else
+      -- Just pass file paths directly - works with `rails test` and other runners
+      for _, node in tree:iter_nodes() do
+        if node:data().type == "file" then
+          local path = node:data().path
+          table.insert(script_args, path)
+        end
       end
     end
-
-    -- Mark the end of test files
-    table.insert(script_args, "--")
   end
 
   local function dap_strategy(command)
@@ -398,6 +407,9 @@ setmetatable(NeotestAdapter, {
       config.results_path = function()
         return opts.results_path
       end
+    end
+    if opts.use_ruby_loader ~= nil then
+      config.use_ruby_loader = opts.use_ruby_loader
     end
     return NeotestAdapter
   end,
